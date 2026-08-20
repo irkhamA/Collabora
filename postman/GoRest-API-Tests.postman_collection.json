@@ -1,0 +1,1080 @@
+{
+  "info": {
+    "_postman_id": "7c4e1b92-3a5d-4f18-9c62-0d8b5e1a4f37",
+    "name": "GoRest API Tests",
+    "description": "Tests for https://gorest.co.in/public/v2/users.\n\nImport GoRest.postman_environment.json first, then run the folders in order\n- folder 5 deletes the users folder 1 creates. Running a single folder is\nfine too: requests that need data from an earlier folder skip themselves.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const user = {",
+          "    type: 'object',",
+          "    required: ['id', 'name', 'email', 'gender', 'status'],",
+          "    additionalProperties: false,",
+          "    properties: {",
+          "        id: { type: 'integer', minimum: 1 },",
+          "        name: { type: 'string' },",
+          "        email: { type: 'string' },",
+          "        gender: { type: 'string', enum: ['male', 'female'] },",
+          "        status: { type: 'string', enum: ['active', 'inactive'] }",
+          "    }",
+          "};",
+          "",
+          "const err = { type: 'object', required: ['field', 'message'], additionalProperties: false,",
+          "    properties: { field: { type: 'string' }, message: { type: 'string' } } };",
+          "",
+          "pm.collectionVariables.set('schemas', JSON.stringify({",
+          "    user: user,",
+          "    userList: { type: 'array', minItems: 1, items: user },",
+          "    validationErrors: { type: 'array', minItems: 1, items: err },",
+          "    message: { type: 'object', required: ['message'], additionalProperties: false,",
+          "        properties: { message: { type: 'string' } } }",
+          "}));",
+          "",
+          "const unique = Date.now() + '' + Math.floor(Math.random() * 1000);",
+          "pm.collectionVariables.set('newUserName', 'QA Test User ' + unique);",
+          "pm.collectionVariables.set('newUserEmail', 'qa.test.' + unique + '@example.com');",
+          "pm.collectionVariables.set('newUserGender', 'male');",
+          "pm.collectionVariables.set('newUserStatus', 'active');",
+          "",
+          "if (!pm.environment.get('token') && !pm.collectionVariables.get('token')) {",
+          "    console.warn('No token set - import the environment file.');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is under 5000ms', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://gorest.co.in/public/v2",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdUserIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "firstCreatedEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lastDeletedUserId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create user",
+      "item": [
+        {
+          "name": "Create user - male, active",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Scenario 1. The other three cover the rest of the gender/status combinations."
+          },
+          "response": []
+        },
+        {
+          "name": "Create user - male, inactive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserStatus', 'inactive');"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create user - female, active",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserGender', 'female');"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create user - female, inactive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserGender', 'female');",
+                  "pm.collectionVariables.set('newUserStatus', 'inactive');"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+              "",
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test('Response matches the user schema', function () {",
+              "    pm.response.to.have.jsonSchema(schemas.user);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test('id is returned in numerical format', function () {",
+              "    pm.expect(body.id).to.be.a('number');",
+              "    pm.expect(Number.isInteger(body.id)).to.be.true;",
+              "    pm.expect(body.id).to.be.above(0);",
+              "});",
+              "",
+              "pm.test('Response echoes the request payload', function () {",
+              "    pm.expect(body.name).to.eql(pm.collectionVariables.get('newUserName'));",
+              "    pm.expect(body.email).to.eql(pm.collectionVariables.get('newUserEmail'));",
+              "    pm.expect(body.gender).to.eql(pm.collectionVariables.get('newUserGender'));",
+              "    pm.expect(body.status).to.eql(pm.collectionVariables.get('newUserStatus'));",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const ids = JSON.parse(pm.collectionVariables.get('createdUserIds') || '[]');",
+              "    ids.push(body.id);",
+              "    pm.collectionVariables.set('createdUserIds', JSON.stringify(ids));",
+              "    if (!pm.collectionVariables.get('firstCreatedEmail')) {",
+              "        pm.collectionVariables.set('firstCreatedEmail', body.email);",
+              "        pm.collectionVariables.set('firstCreatedUserId', body.id);",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Validation errors",
+      "description": "Same body as folder 1 with one field broken. The 422 and schema checks are in the folder tests, each request just says what it expects to be told.",
+      "item": [
+        {
+          "name": "Invalid email format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserEmail', 'not-an-email');",
+                  "pm.collectionVariables.set('expectedField', 'email');",
+                  "pm.collectionVariables.set('expectedMessage', \"is invalid\");"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Blank email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserEmail', '');",
+                  "pm.collectionVariables.set('expectedField', 'email');",
+                  "pm.collectionVariables.set('expectedMessage', \"can't be blank\");"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Blank name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserName', '');",
+                  "pm.collectionVariables.set('expectedField', 'name');",
+                  "pm.collectionVariables.set('expectedMessage', \"can't be blank\");"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Gender outside male/female",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserGender', 'alien');",
+                  "pm.collectionVariables.set('expectedField', 'gender');",
+                  "pm.collectionVariables.set('expectedMessage', \"can't be blank, can be male of female\");"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Blank status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newUserStatus', '');",
+                  "pm.collectionVariables.set('expectedField', 'status');",
+                  "pm.collectionVariables.set('expectedMessage', \"can't be blank\");"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Reuses an email created in folder 1 so the collision is real."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const taken = pm.collectionVariables.get('firstCreatedEmail');",
+                  "",
+                  "if (!taken) {",
+                  "    console.warn('Nothing created in folder 1, skipping.');",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.collectionVariables.set('newUserEmail', taken);",
+                  "    pm.collectionVariables.set('expectedField', 'email');",
+                  "    pm.collectionVariables.set('expectedMessage', 'has already been taken');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+              "",
+              "pm.test('Status code is 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Matches the validation error schema', function () {",
+              "    pm.response.to.have.jsonSchema(schemas.validationErrors);",
+              "});",
+              "",
+              "pm.test('Reports the expected field and message', function () {",
+              "    pm.expect(pm.response.json()).to.deep.include({",
+              "        field: pm.collectionVariables.get('expectedField'),",
+              "        message: pm.collectionVariables.get('expectedMessage')",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Auth",
+      "item": [
+        {
+          "name": "No token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Collection auth overridden with No Auth.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Says authentication failed', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Authentication failed');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{newUserName}}\",\n    \"gender\": \"{{newUserGender}}\",\n    \"email\": \"{{newUserEmail}}\",\n    \"status\": \"{{newUserStatus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "this-token-is-not-valid",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Says the token is invalid', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Invalid token');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+              "",
+              "pm.test('Status code is 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test('Matches the message schema', function () {",
+              "    pm.response.to.have.jsonSchema(schemas.message);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Read",
+      "item": [
+        {
+          "name": "List users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+                  "",
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is a non-empty array of users', function () {",
+                  "    pm.response.to.have.jsonSchema(schemas.userList);",
+                  "});",
+                  "",
+                  "const users = pm.response.json();",
+                  "",
+                  "pm.test(\"Status of the first entry is only 'active' or 'inactive'\", function () {",
+                  "    const first = users[0];",
+                  "    pm.expect(first).to.have.property('status');",
+                  "    pm.expect(first.status).to.be.a('string');",
+                  "    pm.expect(first.status).to.be.oneOf(['active', 'inactive']);",
+                  "});",
+                  "",
+                  "pm.test('Every entry on the page holds up too', function () {",
+                  "    users.forEach(function (u, i) {",
+                  "        pm.expect(u.status, 'entry ' + i + ' status').to.be.oneOf(['active', 'inactive']);",
+                  "        pm.expect(u.gender, 'entry ' + i + ' gender').to.be.oneOf(['male', 'female']);",
+                  "        pm.expect(u.id, 'entry ' + i + ' id').to.be.a('number');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Scenario 2."
+          },
+          "response": []
+        },
+        {
+          "name": "Get user by id",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('firstCreatedUserId')) {",
+                  "    console.warn('Nothing created in folder 1, skipping.');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+                  "",
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response matches the user schema', function () {",
+                  "    pm.response.to.have.jsonSchema(schemas.user);",
+                  "});",
+                  "",
+                  "pm.test('Gets back the user created earlier', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('firstCreatedUserId')));",
+                  "    pm.expect(body.email).to.eql(pm.collectionVariables.get('firstCreatedEmail'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{firstCreatedUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{firstCreatedUserId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown id gives 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schemas = JSON.parse(pm.collectionVariables.get('schemas'));",
+                  "",
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Matches the message schema', function () {",
+                  "    pm.response.to.have.jsonSchema(schemas.message);",
+                  "});",
+                  "",
+                  "pm.test('Says resource not found', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "999999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Cleanup",
+      "item": [
+        {
+          "name": "Delete user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = JSON.parse(pm.collectionVariables.get('createdUserIds') || '[]');",
+                  "",
+                  "if (ids.length === 0) {",
+                  "    console.log('Nothing to clean up.');",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.collectionVariables.set('cleanupUserId', ids[0]);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('User deleted (204)', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "const ids = JSON.parse(pm.collectionVariables.get('createdUserIds') || '[]');",
+                  "const deleted = ids.shift();",
+                  "pm.collectionVariables.set('lastDeletedUserId', deleted);",
+                  "pm.collectionVariables.set('createdUserIds', JSON.stringify(ids));",
+                  "",
+                  "if (ids.length > 0) {",
+                  "    pm.execution.setNextRequest('Delete user');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{cleanupUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{cleanupUserId}}"
+              ]
+            },
+            "description": "Runs once per user created in folder 1."
+          },
+          "response": []
+        },
+        {
+          "name": "Deleted user is gone",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('lastDeletedUserId')) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleted user returns 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Says resource not found', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Resource not found');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('createdUserIds', '[]');",
+                  "pm.collectionVariables.unset('firstCreatedEmail');",
+                  "pm.collectionVariables.unset('firstCreatedUserId');",
+                  "pm.collectionVariables.unset('cleanupUserId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{lastDeletedUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{lastDeletedUserId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

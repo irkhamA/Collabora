@@ -1,0 +1,18 @@
+# Maven / Karate
+karate/target/
+target/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Newman reports
+newman/
+
+# OS
+.DS_Store

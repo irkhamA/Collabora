@@ -1,0 +1,16 @@
+{
+  "user": {
+    "id": "#number",
+    "name": "#string",
+    "email": "#string",
+    "gender": "#regex ^(male|female)$",
+    "status": "#regex ^(active|inactive)$"
+  },
+  "validationError": {
+    "field": "#string",
+    "message": "#string"
+  },
+  "authError": {
+    "message": "#string"
+  }
+}
